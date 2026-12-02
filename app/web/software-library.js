@@ -82,6 +82,13 @@ export function contentPath(result) {
   return path;
 }
 
+export function cloudFileUrl(path, result, server) {
+  const cloudOrigin = 'https://fundi-voice-cloud.onrender.com';
+  const relayBase = 'https://fundi-voice-studio-web.andre192003.workers.dev/api';
+  const origin = new URL(server || cloudOrigin).origin;
+  return (origin === cloudOrigin && result?.relayBase === relayBase ? relayBase : origin) + path;
+}
+
 function externalLink(parent, label, url) {
   let target;
   try { target = new URL(url); } catch { return; }
