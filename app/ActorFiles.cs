@@ -30,7 +30,7 @@ namespace FundiVoice {
                 session["accessExpiresAt"]=JsonData.S(rotated,"accessExpiresAt");PrivateFile.Save(sessionFile,session);
             }
         }
-        Dictionary<string,object> FileRequest(string path,string method,object body){
+        Dictionary<string,object> FileRequest(string path,string method,object body,bool filePart=false){
             lock(syncGate){
                 string server,access,expires;
                 lock(gate){
@@ -40,10 +40,13 @@ namespace FundiVoice {
                 DateTime until;
                 if(!DateTime.TryParse(expires,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out until)||until.ToUniversalTime()<DateTime.UtcNow.AddMinutes(1))RotateAccess();
                 lock(gate)access=JsonData.S(session,"accessToken");
-                try{return CloudHttp.Request(server,path,method,body,access);}
+                Func<string,Dictionary<string,object>> send = token => filePart
+                    ? CloudHttp.PutFilePart(server,path,(byte[])body,token)
+                    : CloudHttp.Request(server,path,method,body,token);
+                try{return send(access);}
                 catch(CloudFault problem){
                     if(problem.Status!=401)throw;RotateAccess();lock(gate)access=JsonData.S(session,"accessToken");
-                    return CloudHttp.Request(server,path,method,body,access);
+                    return send(access);
                 }
             }
         }
@@ -69,7 +72,7 @@ namespace FundiVoice {
             Guid id;int number;
             if(!Guid.TryParseExact(fileId,"D",out id)||!Int32.TryParse(part,out number)||number<1||number>1152||bytes.Length<1||bytes.Length>8*1024*1024)
                 throw new CloudFault(400,"invalid_part","Неверная часть пробы.");
-            return FileRequest("/v1/actor/files/"+id.ToString("D")+"/parts/"+number.ToString(CultureInfo.InvariantCulture),"PUT",bytes);
+            return FileRequest("/v1/actor/files/"+id.ToString("D")+"/parts/"+number.ToString(CultureInfo.InvariantCulture),"PUT",bytes,true);
         }
         void RefreshFiles(bool required){
             try{

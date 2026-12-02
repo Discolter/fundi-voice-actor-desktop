@@ -1,4 +1,4 @@
-import {createSoftwareLibrary,contentPath} from './software-library.js';
+import {cloudFileUrl,createSoftwareLibrary,contentPath} from './software-library.js';
 import {createCasting} from './casting.js';
 import {formatBytes,storageMeter,transferPanel,fileStatus} from './file-tools.js';
 import {renderStudioMirror} from './studio-projects-view.js';
@@ -508,7 +508,7 @@ async function boot(){
 }
 function castingDownload(result){
  if(!/^\/v1\/studio\/files\/content\?/.test(result.downloadPath||''))throw Error('Неверная ссылка на пробу.');
- const a=document.createElement('a');a.href=(state.server||'https://fundi-voice-cloud.onrender.com')+result.downloadPath;a.download=result.fileName||'';a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
+ const a=document.createElement('a');a.href=cloudFileUrl(result.downloadPath,result,state.server);a.download=result.fileName||'';a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
 }
 
 async function castingUploadPart(fileId,number,part,signal,onProgress){
@@ -518,7 +518,10 @@ async function castingUploadPart(fileId,number,part,signal,onProgress){
 const software=createSoftwareLibrary({
   identity:()=>state.server+'|'+state.username+'|'+state.authenticated,
   load:()=>api('software'),
-  resolveUrl:async id=>new URL(contentPath(await api('software/download',{id})),state.server).href
+  resolveUrl:async id=>{
+    const result=await api('software/download',{id});
+    return cloudFileUrl(contentPath(result),result,state.server);
+  }
 });
 const casting=createCasting({identity:()=>state.server+'|'+state.username+'|'+state.authenticated,
  request:(action,data)=>api('casting',{action,data:data||{}}),uploadPart:castingUploadPart,download:castingDownload});

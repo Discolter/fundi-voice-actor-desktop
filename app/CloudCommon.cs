@@ -46,6 +46,15 @@ namespace FundiVoice.Desktop {
     }
     public static class CloudHttp {
         public const string DefaultServer="https://fundi-voice-cloud.onrender.com";
+        public const string FileRelayOrigin="https://fundi-voice-studio-web.andre192003.workers.dev";
+        public static Dictionary<string,object> PutFilePart(string server,string path,byte[] bytes,string token){
+            string origin=Server(server);
+            if(origin==DefaultServer){
+                try{return Request(FileRelayOrigin,"/api"+path,"PUT",bytes,token);}
+                catch(CloudFault error){if(error.Status!=404||error.Code!="server_outdated")throw;}
+            }
+            return Request(origin,path,"PUT",bytes,token);
+        }
         public static string Server(string raw){
             Uri value;
             if(!Uri.TryCreate(raw.Trim(),UriKind.Absolute,out value)||value.Scheme!="https"||
